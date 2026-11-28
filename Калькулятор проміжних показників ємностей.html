@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор проміжних показників ємностей</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .drum-scroll {
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .drum-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .drum-item {
+      scroll-snap-align: center;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+    <!-- Header -->
+    <header class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+          Калькулятор проміжних показників
+        </h1>
+        <p class="mt-1 text-sm text-slate-600">
+          Заповніть перший і останній рядок — проміжні значення розподіляться в цілих числах.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
+          Крок: 15 хв
+        </span>
+        <span class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200">
+          Макс. 6 рядків · 3 колонки
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Card -->
+    <main class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <!-- Controls Bar -->
+      <div class="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-sm font-medium text-slate-700">Кількість рядків:</span>
+          <div id="rowSelector" class="inline-flex rounded-lg bg-slate-100 p-1" role="group" aria-label="Кількість рядків">
+            <button type="button" data-rows="2" class="row-btn rounded-md px-3 py-1.5 text-sm font-medium transition">2</button>
+            <button type="button" data-rows="3" class="row-btn rounded-md px-3 py-1.5 text-sm font-medium transition">3</button>
+            <button type="button" data-rows="4" class="row-btn rounded-md px-3 py-1.5 text-sm font-medium transition">4</button>
+            <button type="button" data-rows="5" class="row-btn rounded-md px-3 py-1.5 text-sm font-medium transition">5</button>
+            <button type="button" data-rows="6" class="row-btn rounded-md px-3 py-1.5 text-sm font-medium transition">6</button>
+          </div>
+          <span id="intervalsBadge" class="text-xs font-medium text-slate-500">
+            (4 проміжки)
+          </span>
+          <button
+            id="autoIntervalBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 active:scale-[0.99]"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            Автоматичне визначення проміжків
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="clearBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 active:scale-[0.99]"
+          >
+            <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            </svg>
+            Очистити
+          </button>
+          <button
+            id="copyBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 active:scale-[0.99]"
+          >
+            <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+            </svg>
+            Копіювати
+          </button>
+          <button
+            id="calcBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 active:scale-[0.99]"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="16" height="20" x="4" y="2" rx="2" />
+              <line x1="8" x2="16" y1="6" y2="6" />
+              <line x1="16" x2="16" y1="14" y2="18" />
+              <path d="M16 10h.01" />
+              <path d="M12 10h.01" />
+              <path d="M8 10h.01" />
+              <path d="M12 14h.01" />
+              <path d="M8 14h.01" />
+              <path d="M12 18h.01" />
+              <path d="M8 18h.01" />
+            </svg>
+            Розрахувати
+          </button>
+        </div>
+      </div>
+
+      <!-- Validation / Toast Banner -->
+      <div id="statusBanner" class="hidden border-b px-4 py-3 text-sm sm:px-6" role="alert"></div>
+
+      <!-- Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="min-w-[145px] px-4 py-3 sm:min-w-[175px] sm:px-6">
+                <span class="inline-flex items-center gap-1.5">
+                  Час запису
+                </span>
+              </th>
+              <th class="px-4 py-3 sm:px-6">
+                Показник в ємності 1
+              </th>
+              <th class="px-4 py-3 sm:px-6">
+                Показник в ємності 2
+              </th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Rows rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Summary Footer -->
+      <div id="summarySection" class="border-t border-slate-200 bg-slate-50/70 px-4 py-4 sm:rounded-b-2xl sm:px-6">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <!-- Tank 1 summary -->
+          <div class="rounded-xl bg-white p-3.5 ring-1 ring-slate-200">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ємність 1 · Підсумок</span>
+              <span id="summaryDelta1" class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">—</span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+              <div>
+                <span class="text-slate-500">Середнє:</span>
+                <span id="summaryAvg1" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div>
+                <span class="text-slate-500">Кроки:</span>
+                <span id="summarySteps1" class="font-medium text-indigo-700">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tank 2 summary -->
+          <div class="rounded-xl bg-white p-3.5 ring-1 ring-slate-200">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ємність 2 · Підсумок</span>
+              <span id="summaryDelta2" class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">—</span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+              <div>
+                <span class="text-slate-500">Середнє:</span>
+                <span id="summaryAvg2" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div>
+                <span class="text-slate-500">Кроки:</span>
+                <span id="summarySteps2" class="font-medium text-indigo-700">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Brief usage hint -->
+    <p class="mt-4 text-center text-xs text-slate-500">
+      Крок між проміжками — <span class="font-medium text-slate-700">15 хв</span>. Натисніть на поле часу, щоб обрати значення на барабані, або скористайтеся <span class="font-medium text-slate-700">«Автоматичне визначення проміжків»</span>.
+    </p>
+  </div>
+
+  <!-- Drum Time Picker Modal -->
+  <div id="timeDrumModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="drumModalTitle">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl ring-1 ring-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 id="drumModalTitle" class="text-base font-bold text-slate-900">Вибір часу</h2>
+          <p id="drumModalSubtitle" class="text-xs text-slate-500">Прокрутіть барабан або натисніть на значення</p>
+        </div>
+        <div id="drumPreview" class="rounded-xl bg-indigo-50 px-3 py-1.5 text-lg font-bold tracking-tight text-indigo-700 tabular-nums ring-1 ring-inset ring-indigo-200">
+          08:00
+        </div>
+      </div>
+
+      <!-- Drums -->
+      <div class="mt-4 grid grid-cols-2 gap-4">
+        <!-- Hours Drum -->
+        <div class="flex flex-col items-center">
+          <span class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Години</span>
+          <button id="hourUpBtn" type="button" class="mb-1 flex h-7 w-full items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200" aria-label="Попередня година">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <div class="relative h-44 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <div class="pointer-events-none absolute inset-x-2 top-1/2 h-11 -translate-y-1/2 rounded-lg bg-indigo-50/90 ring-1 ring-indigo-300"></div>
+            <div class="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-slate-50 to-transparent"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-50 to-transparent"></div>
+            <div id="hourDrum" class="drum-scroll relative z-10 h-full overflow-y-auto py-[66px]"></div>
+          </div>
+          <button id="hourDownBtn" type="button" class="mt-1 flex h-7 w-full items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200" aria-label="Наступна година">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+
+        <!-- Minutes Drum -->
+        <div class="flex flex-col items-center">
+          <span class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Хвилини</span>
+          <button id="minUpBtn" type="button" class="mb-1 flex h-7 w-full items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200" aria-label="Попередня хвилина">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <div class="relative h-44 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <div class="pointer-events-none absolute inset-x-2 top-1/2 h-11 -translate-y-1/2 rounded-lg bg-indigo-50/90 ring-1 ring-indigo-300"></div>
+            <div class="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-slate-50 to-transparent"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-50 to-transparent"></div>
+            <div id="minDrum" class="drum-scroll relative z-10 h-full overflow-y-auto py-[66px]"></div>
+          </div>
+          <button id="minDownBtn" type="button" class="mt-1 flex h-7 w-full items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200" aria-label="Наступна хвилина">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick 15-min presets -->
+      <div class="mt-4 flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-slate-500">Швидкі хвилини:</span>
+        <div id="minutePresets" class="flex items-center gap-1.5">
+          <button type="button" data-min="0" class="min-preset rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-indigo-100 hover:text-indigo-700">:00</button>
+          <button type="button" data-min="15" class="min-preset rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-indigo-100 hover:text-indigo-700">:15</button>
+          <button type="button" data-min="30" class="min-preset rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-indigo-100 hover:text-indigo-700">:30</button>
+          <button type="button" data-min="45" class="min-preset rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-indigo-100 hover:text-indigo-700">:45</button>
+        </div>
+      </div>
+
+      <!-- Modal Actions -->
+      <div class="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+        <button id="drumCancelBtn" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+          Скасувати
+        </button>
+        <button id="drumConfirmBtn" type="button" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">
+          Готово
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STEP_MINUTES = 15;
+
+    const state = {
+      rowCount: 5,
+      first: { time: '08:00', tank1: '100', tank2: '250' },
+      last: { time: '09:00', tank1: '142', tank2: '215' },
+      calculated: null,
+      dirty: false
+    };
+
+    const rowSelector = document.getElementById('rowSelector');
+    const intervalsBadge = document.getElementById('intervalsBadge');
+    const autoIntervalBtn = document.getElementById('autoIntervalBtn');
+    const tableBody = document.getElementById('tableBody');
+    const calcBtn = document.getElementById('calcBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const statusBanner = document.getElementById('statusBanner');
+
+    const summaryDelta1 = document.getElementById('summaryDelta1');
+    const summaryAvg1 = document.getElementById('summaryAvg1');
+    const summarySteps1 = document.getElementById('summarySteps1');
+    const summaryDelta2 = document.getElementById('summaryDelta2');
+    const summaryAvg2 = document.getElementById('summaryAvg2');
+    const summarySteps2 = document.getElementById('summarySteps2');
+
+    function pluralizeIntervals(count) {
+      if (count === 1) return '1 проміжок';
+      if (count >= 2 && count <= 4) return count + ' проміжки';
+      return count + ' проміжків';
+    }
+
+    function showBanner(message, type) {
+      statusBanner.textContent = message;
+      statusBanner.classList.remove(
+        'hidden',
+        'bg-rose-50', 'text-rose-800', 'border-rose-200',
+        'bg-emerald-50', 'text-emerald-800', 'border-emerald-200',
+        'bg-amber-50', 'text-amber-800', 'border-amber-200'
+      );
+      if (type === 'error') {
+        statusBanner.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+      } else if (type === 'success') {
+        statusBanner.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      } else {
+        statusBanner.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      }
+    }
+
+    function hideBanner() {
+      statusBanner.classList.add('hidden');
+      statusBanner.textContent = '';
+    }
+
+    function parseTimeMinutes(str) {
+      const trimmed = (str || '').trim();
+      const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+      if (!match) return null;
+      const hours = Number(match[1]);
+      const mins = Number(match[2]);
+      if (hours < 0 || hours > 23 || mins < 0 || mins > 59) return null;
+      return hours * 60 + mins;
+    }
+
+    function formatMinutes(totalMins) {
+      const normalized = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+      const h = String(Math.floor(normalized / 60)).padStart(2, '0');
+      const m = String(normalized % 60).padStart(2, '0');
+      return h + ':' + m;
+    }
+
+    function interpolateTimes(startStr, endStr, rowCount) {
+      const startMins = parseTimeMinutes(startStr);
+      const result = new Array(rowCount).fill('');
+      result[0] = startStr.trim();
+      result[rowCount - 1] = endStr.trim();
+
+      if (startMins === null || rowCount <= 2) {
+        return result;
+      }
+
+      for (let i = 1; i < rowCount - 1; i++) {
+        result[i] = formatMinutes(startMins + i * STEP_MINUTES);
+      }
+      return result;
+    }
+
+    function distributeIntegers(startVal, endVal, intervals) {
+      const delta = endVal - startVal;
+      const values = [startVal];
+      const steps = [];
+
+      for (let i = 1; i <= intervals; i++) {
+        const nextVal = startVal + Math.round((i * delta) / intervals);
+        steps.push(nextVal - values[i - 1]);
+        values.push(nextVal);
+      }
+
+      return { values, steps, delta, avg: delta / intervals };
+    }
+
+    function formatSigned(num) {
+      if (num > 0) return '+' + num;
+      return String(num);
+    }
+
+    function summarizeSteps(steps) {
+      if (!steps || steps.length === 0) return '—';
+      const counts = new Map();
+      for (const s of steps) {
+        counts.set(s, (counts.get(s) || 0) + 1);
+      }
+      const sorted = Array.from(counts.entries()).sort((a, b) => b[0] - a[0]);
+      return sorted.map(([step, cnt]) => cnt + '× (' + formatSigned(step) + ')').join(', ');
+    }
+
+    function parseIntegerInput(raw) {
+      const trimmed = String(raw || '').trim();
+      if (trimmed === '') return { ok: false, reason: 'empty' };
+      if (!/^-?\d+$/.test(trimmed)) return { ok: false, reason: 'not_int' };
+      const num = Number(trimmed);
+      if (!Number.isSafeInteger(num)) return { ok: false, reason: 'not_int' };
+      return { ok: true, value: num };
+    }
+
+    function calculate() {
+      hideBanner();
+      const intervals = state.rowCount - 1;
+
+      const t1Start = parseIntegerInput(state.first.tank1);
+      const t1End = parseIntegerInput(state.last.tank1);
+      const t2Start = parseIntegerInput(state.first.tank2);
+      const t2End = parseIntegerInput(state.last.tank2);
+
+      const missing = !t1Start.ok || !t1End.ok || !t2Start.ok || !t2End.ok;
+      if (missing) {
+        const hasNonInt = [t1Start, t1End, t2Start, t2End].some((r) => r.reason === 'not_int');
+        if (hasNonInt) {
+          showBanner('Введіть цілі числа для показників ємностей у першому та останньому рядку.', 'error');
+        } else {
+          showBanner('Заповніть показники обох ємностей у першому та останньому рядку перед розрахунком.', 'error');
+        }
+        return;
+      }
+
+      const times = interpolateTimes(state.first.time, state.last.time, state.rowCount);
+      const dist1 = distributeIntegers(t1Start.value, t1End.value, intervals);
+      const dist2 = distributeIntegers(t2Start.value, t2End.value, intervals);
+
+      state.calculated = {
+        rowCount: state.rowCount,
+        times,
+        tank1: dist1,
+        tank2: dist2
+      };
+      state.dirty = false;
+      render();
+    }
+
+    function renderRowSelector() {
+      const buttons = rowSelector.querySelectorAll('.row-btn');
+      buttons.forEach((btn) => {
+        const n = Number(btn.dataset.rows);
+        if (n === state.rowCount) {
+          btn.classList.add('bg-white', 'text-indigo-700', 'shadow-xs');
+          btn.classList.remove('text-slate-600', 'hover:text-slate-900');
+          btn.setAttribute('aria-pressed', 'true');
+        } else {
+          btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-xs');
+          btn.classList.add('text-slate-600', 'hover:text-slate-900');
+          btn.setAttribute('aria-pressed', 'false');
+        }
+      });
+      intervalsBadge.textContent = '(' + pluralizeIntervals(state.rowCount - 1) + ')';
+    }
+
+    function renderSummary() {
+      const calc = state.calculated;
+      if (!calc || calc.rowCount !== state.rowCount || state.dirty) {
+        summaryDelta1.textContent = '—';
+        summaryAvg1.textContent = '—';
+        summarySteps1.textContent = '—';
+        summaryDelta2.textContent = '—';
+        summaryAvg2.textContent = '—';
+        summarySteps2.textContent = '—';
+        return;
+      }
+
+      const d1 = calc.tank1;
+      const d2 = calc.tank2;
+
+      summaryDelta1.textContent = 'Δ ' + formatSigned(d1.delta);
+      summaryAvg1.textContent = d1.avg.toFixed(2).replace('.', ',') + ' / пром.';
+      summarySteps1.textContent = summarizeSteps(d1.steps);
+
+      summaryDelta2.textContent = 'Δ ' + formatSigned(d2.delta);
+      summaryAvg2.textContent = d2.avg.toFixed(2).replace('.', ',') + ' / пром.';
+      summarySteps2.textContent = summarizeSteps(d2.steps);
+    }
+
+    function createInputCell(rowRole, field, value, placeholder, inputType) {
+      const input = document.createElement('input');
+      input.type = inputType;
+      input.value = value;
+      input.placeholder = placeholder;
+      if (inputType === 'number') {
+        input.step = '1';
+      }
+      input.className =
+        'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 ' +
+        'placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20';
+      input.dataset.role = rowRole;
+      input.dataset.field = field;
+
+      input.addEventListener('input', (e) => {
+        state[rowRole][field] = e.target.value;
+        state.dirty = true;
+        hideBanner();
+        renderSummary();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          calculate();
+        }
+      });
+
+      return input;
+    }
+
+    function renderTable() {
+      tableBody.innerHTML = '';
+      const hasValidCalc = state.calculated && state.calculated.rowCount === state.rowCount && !state.dirty;
+
+      for (let i = 0; i < state.rowCount; i++) {
+        const isFirst = i === 0;
+        const isLast = i === state.rowCount - 1;
+        const tr = document.createElement('tr');
+
+        if (isFirst || isLast) {
+          tr.className = 'bg-white';
+        } else {
+          tr.className = hasValidCalc ? 'bg-indigo-50/35' : 'bg-slate-50/40';
+        }
+
+        // Column 1: Time (without row numbers, larger time control)
+        const tdTime = document.createElement('td');
+        tdTime.className = 'px-4 py-3 sm:px-6';
+        if (isFirst || isLast) {
+          const role = isFirst ? 'first' : 'last';
+          const timeBtn = document.createElement('button');
+          timeBtn.type = 'button';
+          const currentVal = (state[role].time || '').trim();
+          timeBtn.className =
+            'flex w-full items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-left transition hover:border-indigo-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20';
+
+          const textSpan = document.createElement('span');
+          textSpan.className = currentVal
+            ? 'text-base font-semibold tracking-tight text-slate-900 tabular-nums'
+            : 'text-sm font-normal text-slate-400';
+          textSpan.textContent = currentVal || 'Обрати час';
+
+          const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          icon.setAttribute('class', 'h-4 w-4 shrink-0 text-indigo-500');
+          icon.setAttribute('viewBox', '0 0 24 24');
+          icon.setAttribute('fill', 'none');
+          icon.setAttribute('stroke', 'currentColor');
+          icon.setAttribute('stroke-width', '2');
+          icon.setAttribute('stroke-linecap', 'round');
+          icon.setAttribute('stroke-linejoin', 'round');
+          icon.setAttribute('aria-hidden', 'true');
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', '12');
+          c.setAttribute('cy', '12');
+          c.setAttribute('r', '10');
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+          p.setAttribute('points', '12 6 12 12 16 14');
+          icon.appendChild(c);
+          icon.appendChild(p);
+
+          timeBtn.appendChild(textSpan);
+          timeBtn.appendChild(icon);
+          timeBtn.addEventListener('click', () => openTimeDrum(role));
+          tdTime.appendChild(timeBtn);
+        } else {
+          const box = document.createElement('div');
+          box.className = 'flex w-full items-center rounded-lg border border-dashed border-slate-200 bg-white/80 px-3.5 py-2.5';
+          const valSpan = document.createElement('span');
+          valSpan.className = hasValidCalc && state.calculated.times[i]
+            ? 'text-base font-semibold tracking-tight text-slate-700 tabular-nums'
+            : 'text-sm text-slate-400';
+          valSpan.textContent = hasValidCalc ? (state.calculated.times[i] || '—') : 'авто';
+          box.appendChild(valSpan);
+          tdTime.appendChild(box);
+        }
+
+        // Column 2: Tank 1
+        const td1 = document.createElement('td');
+        td1.className = 'px-4 py-3 sm:px-6';
+        if (isFirst || isLast) {
+          const role = isFirst ? 'first' : 'last';
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center gap-2';
+          wrap.appendChild(createInputCell(role, 'tank1', state[role].tank1, 'Показник', 'number'));
+          if (isLast && hasValidCalc) {
+            const stepBadge = document.createElement('span');
+            stepBadge.className = 'shrink-0 rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700';
+            stepBadge.textContent = formatSigned(state.calculated.tank1.steps[i - 1]);
+            wrap.appendChild(stepBadge);
+          }
+          td1.appendChild(wrap);
+        } else {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center justify-between gap-2 rounded-lg border border-dashed border-slate-200 bg-white/80 px-3 py-2';
+          const valSpan = document.createElement('span');
+          if (hasValidCalc) {
+            valSpan.className = 'font-semibold text-slate-900 tabular-nums';
+            valSpan.textContent = String(state.calculated.tank1.values[i]);
+            const stepBadge = document.createElement('span');
+            stepBadge.className = 'rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700 tabular-nums';
+            stepBadge.textContent = formatSigned(state.calculated.tank1.steps[i - 1]);
+            wrap.appendChild(valSpan);
+            wrap.appendChild(stepBadge);
+          } else {
+            valSpan.className = 'text-slate-400';
+            valSpan.textContent = '—';
+            wrap.appendChild(valSpan);
+          }
+          td1.appendChild(wrap);
+        }
+
+        // Column 3: Tank 2
+        const td2 = document.createElement('td');
+        td2.className = 'px-4 py-3 sm:px-6';
+        if (isFirst || isLast) {
+          const role = isFirst ? 'first' : 'last';
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center gap-2';
+          wrap.appendChild(createInputCell(role, 'tank2', state[role].tank2, 'Показник', 'number'));
+          if (isLast && hasValidCalc) {
+            const stepBadge = document.createElement('span');
+            stepBadge.className = 'shrink-0 rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700';
+            stepBadge.textContent = formatSigned(state.calculated.tank2.steps[i - 1]);
+            wrap.appendChild(stepBadge);
+          }
+          td2.appendChild(wrap);
+        } else {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center justify-between gap-2 rounded-lg border border-dashed border-slate-200 bg-white/80 px-3 py-2';
+          const valSpan = document.createElement('span');
+          if (hasValidCalc) {
+            valSpan.className = 'font-semibold text-slate-900 tabular-nums';
+            valSpan.textContent = String(state.calculated.tank2.values[i]);
+            const stepBadge = document.createElement('span');
+            stepBadge.className = 'rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700 tabular-nums';
+            stepBadge.textContent = formatSigned(state.calculated.tank2.steps[i - 1]);
+            wrap.appendChild(valSpan);
+            wrap.appendChild(stepBadge);
+          } else {
+            valSpan.className = 'text-slate-400';
+            valSpan.textContent = '—';
+            wrap.appendChild(valSpan);
+          }
+          td2.appendChild(wrap);
+        }
+
+        tr.appendChild(tdTime);
+        tr.appendChild(td1);
+        tr.appendChild(td2);
+        tableBody.appendChild(tr);
+      }
+    }
+
+    function render() {
+      renderRowSelector();
+      renderTable();
+      renderSummary();
+    }
+
+    rowSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.row-btn');
+      if (!btn) return;
+      const nextRows = Number(btn.dataset.rows);
+      if (nextRows === state.rowCount) return;
+      state.rowCount = nextRows;
+      state.calculated = null;
+      state.dirty = true;
+      hideBanner();
+      render();
+    });
+
+    function autoDetectIntervals() {
+      hideBanner();
+      const startMins = parseTimeMinutes(state.first.time);
+      if (startMins === null) {
+        showBanner('Введіть початковий час у першому рядку у форматі ГГ:ХХ (напр. 08:00).', 'error');
+        return;
+      }
+
+      const endTrimmed = (state.last.time || '').trim();
+      if (endTrimmed === '') {
+        state.last.time = formatMinutes(startMins + (state.rowCount - 1) * STEP_MINUTES);
+        const hasTanks =
+          parseIntegerInput(state.first.tank1).ok &&
+          parseIntegerInput(state.last.tank1).ok &&
+          parseIntegerInput(state.first.tank2).ok &&
+          parseIntegerInput(state.last.tank2).ok;
+        if (hasTanks) {
+          calculate();
+        } else {
+          state.calculated = null;
+          state.dirty = true;
+          render();
+        }
+        showBanner('Кінцевий час заповнено автоматично: ' + state.last.time + ' (крок 15 хв).', 'success');
+        return;
+      }
+
+      const endMins = parseTimeMinutes(endTrimmed);
+      if (endMins === null) {
+        showBanner('Некоректний формат кінцевого часу. Використовуйте ГГ:ХХ (напр. 09:00).', 'error');
+        return;
+      }
+
+      let diff = endMins - startMins;
+      if (diff < 0) diff += 1440;
+
+      if (diff === 0) {
+        showBanner('Час першого та останнього рядка збігається — вкажіть різницю мінімум 15 хвилин.', 'error');
+        return;
+      }
+
+      const clampedIntervals = Math.max(1, Math.min(5, Math.round(diff / STEP_MINUTES)));
+      state.rowCount = clampedIntervals + 1;
+
+      const hasTanks =
+        parseIntegerInput(state.first.tank1).ok &&
+        parseIntegerInput(state.last.tank1).ok &&
+        parseIntegerInput(state.first.tank2).ok &&
+        parseIntegerInput(state.last.tank2).ok;
+
+      if (hasTanks) {
+        calculate();
+      } else {
+        state.calculated = null;
+        state.dirty = true;
+        render();
+      }
+
+      if (diff > 5 * STEP_MINUTES) {
+        showBanner(
+          'Різниця ' + diff + ' хв перевищує максимум (5 проміжків по 15 хв = 75 хв). Встановлено 6 рядків.',
+          'info'
+        );
+      } else if (diff % STEP_MINUTES !== 0) {
+        showBanner(
+          'Різниця ' + diff + ' хв не кратна 15 хв — підібрано найближче: ' +
+          pluralizeIntervals(clampedIntervals) + ' (' + state.rowCount + ' рядків).',
+          'info'
+        );
+      } else {
+        showBanner(
+          'Автоматично визначено ' + pluralizeIntervals(clampedIntervals) + ' по 15 хв (' + state.rowCount + ' рядків).',
+          'success'
+        );
+      }
+    }
+
+    autoIntervalBtn.addEventListener('click', autoDetectIntervals);
+    calcBtn.addEventListener('click', calculate);
+
+    clearBtn.addEventListener('click', () => {
+      state.first = { time: '', tank1: '', tank2: '' };
+      state.last = { time: '', tank1: '', tank2: '' };
+      state.calculated = null;
+      state.dirty = false;
+      hideBanner();
+      render();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const calc = state.calculated;
+      if (!calc || calc.rowCount !== state.rowCount || state.dirty) {
+        showBanner('Спочатку натисніть «Розрахувати», щоб скопіювати готову таблицю.', 'info');
+        return;
+      }
+
+      const lines = ['Час запису\tПоказник в ємності 1\tПоказник в ємності 2'];
+      for (let i = 0; i < calc.rowCount; i++) {
+        const t = calc.times[i] || '';
+        const v1 = calc.tank1.values[i];
+        const v2 = calc.tank2.values[i];
+        lines.push(t + '\t' + v1 + '\t' + v2);
+      }
+      const text = lines.join('\n');
+
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(ta);
+      }
+
+      if (copied) {
+        showBanner('Таблицю скопійовано в буфер обміну (зручно вставляти в Excel або Google Таблиці).', 'success');
+      } else {
+        showBanner('Не вдалося скопіювати таблицю автоматично.', 'error');
+      }
+    });
+
+    // --- Drum Time Picker Logic ---
+    const timeDrumModal = document.getElementById('timeDrumModal');
+    const drumModalTitle = document.getElementById('drumModalTitle');
+    const drumPreview = document.getElementById('drumPreview');
+    const hourDrum = document.getElementById('hourDrum');
+    const minDrum = document.getElementById('minDrum');
+    const hourUpBtn = document.getElementById('hourUpBtn');
+    const hourDownBtn = document.getElementById('hourDownBtn');
+    const minUpBtn = document.getElementById('minUpBtn');
+    const minDownBtn = document.getElementById('minDownBtn');
+    const minutePresets = document.getElementById('minutePresets');
+    const drumCancelBtn = document.getElementById('drumCancelBtn');
+    const drumConfirmBtn = document.getElementById('drumConfirmBtn');
+
+    const ITEM_HEIGHT = 44;
+    const drumState = {
+      role: null,
+      hour: 8,
+      minute: 0
+    };
+
+    function buildDrumColumn(container, count, onSelect) {
+      container.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.val = String(i);
+        btn.className = 'drum-item flex h-[44px] w-full items-center justify-center text-lg font-medium text-slate-400 tabular-nums transition';
+        btn.textContent = String(i).padStart(2, '0');
+        btn.addEventListener('click', () => {
+          onSelect(i, true);
+        });
+        container.appendChild(btn);
+      }
+    }
+
+    function updateDrumHighlight() {
+      drumPreview.textContent =
+        String(drumState.hour).padStart(2, '0') + ':' + String(drumState.minute).padStart(2, '0');
+
+      hourDrum.querySelectorAll('.drum-item').forEach((el) => {
+        const v = Number(el.dataset.val);
+        if (v === drumState.hour) {
+          el.classList.add('text-indigo-700', 'font-bold', 'text-xl');
+          el.classList.remove('text-slate-400', 'font-medium', 'text-lg');
+        } else {
+          el.classList.remove('text-indigo-700', 'font-bold', 'text-xl');
+          el.classList.add('text-slate-400', 'font-medium', 'text-lg');
+        }
+      });
+
+      minDrum.querySelectorAll('.drum-item').forEach((el) => {
+        const v = Number(el.dataset.val);
+        if (v === drumState.minute) {
+          el.classList.add('text-indigo-700', 'font-bold', 'text-xl');
+          el.classList.remove('text-slate-400', 'font-medium', 'text-lg');
+        } else {
+          el.classList.remove('text-indigo-700', 'font-bold', 'text-xl');
+          el.classList.add('text-slate-400', 'font-medium', 'text-lg');
+        }
+      });
+    }
+
+    function setDrumHour(h, smooth) {
+      drumState.hour = ((h % 24) + 24) % 24;
+      hourDrum.scrollTo({ top: drumState.hour * ITEM_HEIGHT, behavior: smooth ? 'smooth' : 'auto' });
+      updateDrumHighlight();
+    }
+
+    function setDrumMinute(m, smooth) {
+      drumState.minute = ((m % 60) + 60) % 60;
+      minDrum.scrollTo({ top: drumState.minute * ITEM_HEIGHT, behavior: smooth ? 'smooth' : 'auto' });
+      updateDrumHighlight();
+    }
+
+    buildDrumColumn(hourDrum, 24, (val, smooth) => setDrumHour(val, smooth));
+    buildDrumColumn(minDrum, 60, (val, smooth) => setDrumMinute(val, smooth));
+
+    let hourScrollTimer = null;
+    hourDrum.addEventListener('scroll', () => {
+      clearTimeout(hourScrollTimer);
+      hourScrollTimer = setTimeout(() => {
+        const idx = Math.max(0, Math.min(23, Math.round(hourDrum.scrollTop / ITEM_HEIGHT)));
+        if (idx !== drumState.hour) {
+          drumState.hour = idx;
+          updateDrumHighlight();
+        }
+      }, 60);
+    });
+
+    let minScrollTimer = null;
+    minDrum.addEventListener('scroll', () => {
+      clearTimeout(minScrollTimer);
+      minScrollTimer = setTimeout(() => {
+        const idx = Math.max(0, Math.min(59, Math.round(minDrum.scrollTop / ITEM_HEIGHT)));
+        if (idx !== drumState.minute) {
+          drumState.minute = idx;
+          updateDrumHighlight();
+        }
+      }, 60);
+    });
+
+    hourUpBtn.addEventListener('click', () => setDrumHour(drumState.hour - 1, true));
+    hourDownBtn.addEventListener('click', () => setDrumHour(drumState.hour + 1, true));
+    minUpBtn.addEventListener('click', () => setDrumMinute(drumState.minute - 1, true));
+    minDownBtn.addEventListener('click', () => setDrumMinute(drumState.minute + 1, true));
+
+    minutePresets.addEventListener('click', (e) => {
+      const btn = e.target.closest('.min-preset');
+      if (!btn) return;
+      setDrumMinute(Number(btn.dataset.min), true);
+    });
+
+    function openTimeDrum(role) {
+      drumState.role = role;
+      drumModalTitle.textContent = role === 'first' ? 'Час першого запису' : 'Час останнього запису';
+      const parsed = parseTimeMinutes(state[role].time);
+      if (parsed !== null) {
+        drumState.hour = Math.floor(parsed / 60);
+        drumState.minute = parsed % 60;
+      } else {
+        drumState.hour = role === 'first' ? 8 : 9;
+        drumState.minute = 0;
+      }
+
+      timeDrumModal.classList.remove('hidden');
+      timeDrumModal.classList.add('flex');
+      setDrumHour(drumState.hour, false);
+      setDrumMinute(drumState.minute, false);
+    }
+
+    function closeTimeDrum() {
+      timeDrumModal.classList.add('hidden');
+      timeDrumModal.classList.remove('flex');
+      drumState.role = null;
+    }
+
+    drumCancelBtn.addEventListener('click', closeTimeDrum);
+    timeDrumModal.addEventListener('click', (e) => {
+      if (e.target === timeDrumModal) closeTimeDrum();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !timeDrumModal.classList.contains('hidden')) {
+        closeTimeDrum();
+      }
+    });
+
+    drumConfirmBtn.addEventListener('click', () => {
+      if (!drumState.role) return;
+      const formatted =
+        String(drumState.hour).padStart(2, '0') + ':' + String(drumState.minute).padStart(2, '0');
+      state[drumState.role].time = formatted;
+      state.dirty = true;
+      hideBanner();
+      closeTimeDrum();
+      render();
+    });
+
+    // Initial calculation on load with sample values
+    calculate();
+  </script>
+</body>
+</html>
